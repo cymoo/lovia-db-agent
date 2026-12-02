@@ -39,9 +39,8 @@ def test_the_agent_has_memory_a_workspace_and_the_show_tools(tmp_path: Path) -> 
     assert {"show_table", "show_chart", "show_html", "now"} <= names
     (memory,) = [p for p in agent.plugins if isinstance(p, Memory)]
     assert Path(memory.root) == tmp_path / "memory"
-    # Notes only: chats — and the query results in them — are neither
-    # archived nor mined for facts.
-    assert memory.index is None and not memory.auto_curate
+    # Notes only: chats — and the query results in them — are not archived.
+    assert memory.index is None
     assert isinstance(agent.workspace, LocalWorkspace)
     assert Path(agent.workspace.root) == tmp_path / "workspace"
     assert (tmp_path / "workspace").is_dir()

@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
-import contextlib
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -22,8 +20,6 @@ from .plugin import SQLDatabase
 __all__ = ["build_agent", "build_app"]
 
 _HERE = Path(__file__).parent
-MEMORY_DRAIN_S = 30
-"""How long shutdown waits for the notes of the last answers."""
 DEFAULT_INSTRUCTIONS = (
     "You are a data analyst. Answer from the databases below: lead with the answer, "
     "then back it with a table or a chart. Reply in the user's language."
@@ -43,12 +39,9 @@ def build_agent(settings: Settings, db: SQLDatabase, *, model: Any = None) -> Ag
     notes = [DEFAULT_INSTRUCTIONS, settings.instructions.strip(), SURFACE_NOTE]
     if settings.memory.enabled:
         # Notes only, written when the model calls remember: no archive of the
-        # chats and no automatic curation, either of which would keep answers —
-        # query results — where every user's agent reads them. The periodic
-        # tidy-up of the notes runs off the answer's path.
-        plugins.append(
-            Memory(settings.memory_dir, index=None, auto_curate=False, curate_in_background=True)
-        )
+        # chats, which would keep answers — query results — where every
+        # user's agent reads them.
+        plugins.append(Memory(settings.memory_dir, index=None))
         notes.append(_MEMORY_NOTE)
     agent: Agent[Any] = Agent(
         name="data-analyst",
@@ -78,17 +71,12 @@ def build_app(settings: Settings, *, model: Any = None, token: str | None = None
     token = token if token is not None else (os.environ.get("LOVIA_WEB_TOKEN") or None)
     db = SQLDatabase(settings)
     agent = build_agent(settings, db, model=model)
-    memory = next((p for p in agent.plugins or [] if isinstance(p, Memory)), None)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         try:
             yield
         finally:
-            if memory is not None:
-                # A tidy-up of the notes in flight, unless it hangs.
-                with contextlib.suppress(asyncio.TimeoutError):
-                    await asyncio.wait_for(memory.drain(), MEMORY_DRAIN_S)
             await db.aclose()
 
     app = create_app(

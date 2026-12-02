@@ -154,6 +154,7 @@ CI runs the integration tests against PostgreSQL 16, PostgreSQL 11 (the oldest
 supported) and MySQL 8.4 containers.
 
 Upgrading from an older lovia: see
+[docs/upgrade-lovia-0.9.349.md](docs/upgrade-lovia-0.9.349.md) (from 0.9.235),
 [docs/upgrade-lovia-0.9.235.md](docs/upgrade-lovia-0.9.235.md) (from 0.9.112),
 [docs/upgrade-lovia-0.9.112.md](docs/upgrade-lovia-0.9.112.md) (from 0.9.96), and before that
 [docs/upgrade-lovia-0.9.96.md](docs/upgrade-lovia-0.9.96.md) (from 0.9.87 or earlier).
