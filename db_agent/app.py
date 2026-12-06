@@ -84,8 +84,8 @@ def build_app(settings: Settings, *, model: Any = None, token: str | None = None
         db_path=settings.data_dir / "chats.db",
         title=settings.title,
         ui=ChatUI(
-            empty_title="Ask your data",
-            empty_description="Questions in plain language; answers as tables and charts.",
+            welcome_title="Ask your data",
+            welcome_description="Questions in plain language; answers as tables and charts.",
             assets=_HERE / "templates",
         ),
         token=token,
