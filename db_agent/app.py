@@ -33,7 +33,11 @@ _MEMORY_NOTE = (
 
 
 def build_agent(settings: Settings, db: SQLDatabase, *, model: Any = None) -> Agent[Any]:
-    plugins: list[Any] = [db]
+    plugins: list[Any] = []
+    # The workspace is a plugin; it goes first, so the others' setup sees ctx.workspace.
+    if (workspace := _workspace(settings)) is not None:
+        plugins.append(workspace)
+    plugins.append(db)
     if settings.skills_dir is not None:
         plugins.append(Skills(settings.skills_dir))
     notes = [DEFAULT_INSTRUCTIONS, settings.instructions.strip(), SURFACE_NOTE]
@@ -49,7 +53,6 @@ def build_agent(settings: Settings, db: SQLDatabase, *, model: Any = None) -> Ag
         model=model if model is not None else model_from_env(),
         tools=[show_table, show_chart, show_html, now],
         plugins=plugins,
-        workspace=_workspace(settings),
     )
     # Date only: stable across a day, so the prompt prefix stays cacheable.
     agent.instruction(current_date())

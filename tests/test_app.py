@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import sqlalchemy.exc as sa_exc
 from lovia import Memory, UserError
-from lovia.workspace import LocalWorkspace
+from lovia.workspace import LocalWorkspace, workspace_of
 
 from db_agent import __main__ as cli
 from db_agent import check as check_module
@@ -41,16 +41,19 @@ def test_the_agent_has_memory_a_workspace_and_the_show_tools(tmp_path: Path) -> 
     assert Path(memory.root) == tmp_path / "memory"
     # Notes only: chats — and the query results in them — are not archived.
     assert memory.index is None
-    assert isinstance(agent.workspace, LocalWorkspace)
-    assert Path(agent.workspace.root) == tmp_path / "workspace"
+    workspace = workspace_of(agent)
+    assert isinstance(workspace, LocalWorkspace)
+    assert Path(workspace.root) == tmp_path / "workspace"
     assert (tmp_path / "workspace").is_dir()
+    # First, so a later plugin's setup finds ctx.workspace set.
+    assert agent.plugins[0] is workspace
 
 
 def test_memory_and_workspace_turn_off_with_false(tmp_path: Path) -> None:
     settings = _settings(tmp_path, memory=False, workspace=False)
     agent = build_agent(settings, SQLDatabase(settings), model="openai:x")
     assert not any(isinstance(p, Memory) for p in agent.plugins)
-    assert agent.workspace is None and not (tmp_path / "workspace").exists()
+    assert workspace_of(agent) is None and not (tmp_path / "workspace").exists()
 
 
 def test_relative_directories_resolve_against_the_config_file(tmp_path: Path) -> None:
