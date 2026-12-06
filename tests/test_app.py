@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 import sqlalchemy.exc as sa_exc
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from lovia import Memory, UserError
 from lovia.workspace import LocalWorkspace, workspace_of
 
@@ -188,17 +191,24 @@ def test_the_cli_serves_by_default_and_reads_env_defaults(
     monkeypatch.setenv("DB_AGENT_PORT", "1")
     monkeypatch.delenv("DB_AGENT_PORT")
     monkeypatch.delenv("LOVIA_WEB_TOKEN", raising=False)
-    served: dict[str, object] = {}
+    monkeypatch.setattr(cli, "generate_token", lambda: "generated-token")
+    served: dict[str, Any] = {}
 
-    def fake_serve(app: object, *, host: str, port: int) -> None:
-        served.update(host=host, port=port, token=app.state.lovia_serving.token)  # type: ignore[attr-defined]
+    def fake_serve(app: FastAPI, *, host: str, port: int) -> None:
+        served.update(app=app, host=host, port=port)
+
+    def info(headers: dict[str, str] | None = None) -> int:
+        # No lifespan: the guard doesn't need it, and nothing here connects.
+        return TestClient(served["app"]).get("/api/info", headers=headers).status_code
 
     monkeypatch.setattr(cli, "serve", fake_serve)
     cli.main([])
-    assert served == {"host": "127.0.0.1", "port": 8123, "token": None}
+    assert (served["host"], served["port"]) == ("127.0.0.1", 8123)
+    assert info() == 200  # no token on loopback
     # Beyond loopback, a token is generated rather than the app refused.
     cli.main(["--host", "0.0.0.0"])
-    assert isinstance(served["token"], str) and served["token"]
+    assert info() == 401
+    assert info({"Authorization": "Bearer generated-token"}) == 200
 
 
 def test_cli_errors_are_one_message_not_a_traceback(
