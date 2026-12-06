@@ -22,8 +22,7 @@ from fastapi.testclient import TestClient
 from lovia import Runner, ToolError
 from lovia.testing import ScriptedProvider, call, text
 from lovia.transcript import ToolResultEntry
-from lovia.web.components import UI_DATA_SINK
-from lovia.web.store import ChatStore
+from lovia.web import ChatStore, keep_ui_data
 from sqlalchemy.engine import make_url
 
 from db_agent import execute, plugin
@@ -55,11 +54,10 @@ async def _run(
     store = ChatStore.in_memory()
     await store.upsert(SID)
     db = SQLDatabase(settings)
-    token = UI_DATA_SINK.set((store, SID))  # what lovia web sets for each run
     try:
-        result = await Runner.run(build_agent(settings, db, model=provider), "question")
+        with keep_ui_data(store, SID):  # as a lovia web run keeps it
+            result = await Runner.run(build_agent(settings, db, model=provider), "question")
     finally:
-        UI_DATA_SINK.reset(token)
         await db.aclose()
     return [e for e in result.entries if isinstance(e, ToolResultEntry)], provider, store
 

@@ -22,8 +22,7 @@ import logging
 import time
 from typing import Annotated, Any
 
-from lovia import PluginInstance, RunContext, ToolError, tool
-from lovia.tools.base import Tool
+from lovia import PluginInstance, RunContext, Tool, ToolError, tool
 from lovia.web import put_ui_data, ui_result, validate_chart_option
 
 from .catalog import (
