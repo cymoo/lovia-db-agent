@@ -66,8 +66,8 @@ The check definitions are in [.github/workflows/ci.yml](.github/workflows/ci.yml
   test module is skipped entirely. Validate shared database changes against both databases;
   passing unit tests alone is not full integration coverage.
 - Agent integration tests use `lovia.testing.ScriptedProvider` and need no real model API key.
-  Build their `Settings` with `memory=False`: memory curation would call the scripted model.
-  For full UI result storage tests, follow the `ChatStore` / `UI_DATA_SINK` setup in
+  Memory can stay on: it makes no model call of its own, so the script holds only the turns
+  under test. For full UI result storage tests, follow the `ChatStore` / `UI_DATA_SINK` setup in
   `tests/test_postgres.py`.
 - Demo SQL drops and recreates PostgreSQL's `shop` schema or MySQL's `demo_shop` database.
   Run it only against dedicated demo or test databases.

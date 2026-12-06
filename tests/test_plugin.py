@@ -28,7 +28,6 @@ async def test_a_down_database_is_reported_and_not_hammered(
     settings = Settings(
         connections={"down": Connection(url_env="DB_AGENT_DOWN_URL")},
         data_dir=tmp_path,
-        memory=False,
     )
     provider = ScriptedProvider(
         [call("search_schema", {"query": "x"}), call("query", {"sql": "SELECT 1"}), text("done")]
